@@ -116,6 +116,70 @@ npm run dev
 
 ---
 
+## 🖼️ Product Walkthrough
+
+### Main Dashboard
+
+![RiskBrief main dashboard](<docs/screenshots/00 Screenshot Main.png>)
+
+The dashboard keeps the full workflow in one place: SEC identity, request inputs, progress, report results, scoring, costs, exports, and caveat. This lets an analyst move from request to evidence-backed risk register without switching tools.
+
+### SEC Identity
+
+![SEC identity form](<docs/screenshots/01 Screenshot - SEC Identity.png>)
+
+The SEC identity section captures the contact details required for responsible EDGAR access. Requiring an analyst email before retrieval helps the system follow SEC programmatic access expectations and prevents anonymous filing requests.
+
+### RiskBrief Input
+
+![RiskBrief input form](<docs/screenshots/02 Screenshot - Input.png>)
+
+The input area accepts a company ticker, optional risk category filters, and custom analyst instructions. This gives users control over the scope of the review while still allowing the planning agent to determine the correct filings and sections.
+
+### Progress Status
+
+![Progress status panel](<docs/screenshots/09 Screenshot - Progress Status.png>)
+
+The progress panel shows each stage of the workflow as it runs, including validation, retrieval, preprocessing, extraction, scoring, compliance, and export. This improves usability during longer filing analysis runs because the analyst can see that work is advancing.
+
+### Report Overview and Summary
+
+![Report overview and executive summary](<docs/screenshots/03 Screenshot - Report Overview & Summary.png>)
+
+The report overview shows the company name, ticker, filings used, and filing dates. The executive summary condenses the risk register findings, and if NLP preprocessing was applied, the UI indicates that explicitly for transparency.
+
+### Risk Register Table
+
+![Risk register table](<docs/screenshots/04 Screenshot - Report - Risk Register Table.png>)
+
+The risk register table presents the top risks with theme, category, score, rating, summary, evidence, and follow-up action. This makes the output usable as an analyst review artifact rather than a free-form model response.
+
+### Rubric
+
+![Risk scoring rubric](<docs/screenshots/05 Screenshot - Rubrics.png>)
+
+The rubric explains how scores are calculated across Materiality, Specificity, Evidence, and Time Horizon. Showing the scoring basis helps users understand why a risk was rated Critical, High, Medium, or Low.
+
+### Token and Cost Telemetry
+
+![Token and cost telemetry](<docs/screenshots/06 Screenshot - Cost Calculation.png>)
+
+The telemetry panel reports filing-text tokens, prompt/input tokens, generated/output tokens, estimated total LLM cost, and the model used, typically `gemini-2.5-flash`. This gives reviewers operational visibility into cost and model usage.
+
+### Export
+
+![Markdown and CSV exports](<docs/screenshots/07 Screenshot - Export MD CSV.png>)
+
+The export controls provide Markdown and CSV downloads. Markdown is useful for narrative reports and review notes, while CSV supports spreadsheet analysis, filtering, and downstream portfolio-risk workflows.
+
+### Disclaimer
+
+![RiskBrief disclaimer](<docs/screenshots/08 Screenshot - Disclaimer.png>)
+
+The caveat makes the system boundary explicit: RiskBrief is a research-support workflow based on public SEC disclosures and does not provide investment, legal, accounting, tax, trading, or buy/sell/hold advice.
+
+---
+
 ## 🧪 Running Tests
 
 Run all unit and integration tests:

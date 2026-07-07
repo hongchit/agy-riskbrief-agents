@@ -25,6 +25,13 @@
     "UV_CACHE_DIR": "/home/vscode/.cache/uv",
     "UV_LINK_MODE": "copy"
   },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "MermaidChart.vscode-mermaid-chart"
+      ]
+    }
+  },
   "postCreateCommand": "sudo mkdir -p /home/vscode/.cache/uv /home/vscode/.gemini/antigravity-cli && sudo chown -R vscode:vscode /home/vscode/.cache/uv /home/vscode/.gemini",
   "postStartCommand": "sudo mkdir -p /home/vscode/.gemini/antigravity-cli && sudo chown -R vscode:vscode /home/vscode/.gemini"
 }
