@@ -10,7 +10,7 @@ from google.genai import types as genai_types
 
 # Workflow services
 from src.riskbrief_agent.workflow.input_validation import validate_and_check_redirects
-from src.riskbrief_agent.workflow.risk_planning import create_retrieval_plan
+from src.riskbrief_agent.agents.risk_planning_agent import create_risk_planning_agent, RetrievalPlan
 from src.riskbrief_agent.workflow.filing_retrieval import execute_retrieval
 from src.riskbrief_agent.workflow.cost_telemetry import compute_llm_cost
 
@@ -154,9 +154,22 @@ async def run_riskbrief_workflow(request: RiskBriefRequest, task_id: str = None)
         return res
 
     # 2. Planning Step
-    set_workflow_progress(task_id, "Resolving ticker", 20)
+    set_workflow_progress(task_id, "Planning retrieval", 20)
+    state_accumulator = {"total_prompt_tokens": 0, "total_output_tokens": 0}
     try:
-        plan = create_retrieval_plan(request)
+        planning_agent = create_risk_planning_agent()
+        planning_prompt = f"User input ticker: {request.ticker}\nAnalyst Custom Guidance: {request.analyst_guidance or 'None'}"
+        plan = await run_agent_step(planning_agent, planning_prompt, state_accumulator)
+        
+        if isinstance(plan, dict):
+            plan = RetrievalPlan.model_validate(plan)
+            
+        if not plan.tickers:
+            plan.tickers = [request.ticker.upper()]
+        plan.tickers = [t.upper() for t in plan.tickers]
+        
+        if len(plan.tickers) > 2:
+            raise ValueError("Filing retrieval blocked: At most 2 tickers can be requested at a time.")
     except Exception as e:
         err_msg = str(e)
         res = {
@@ -173,6 +186,9 @@ async def run_riskbrief_workflow(request: RiskBriefRequest, task_id: str = None)
         }
         set_workflow_progress(task_id, "Completed", 100, "failed", res)
         return res
+
+    tickers_str = ", ".join(plan.tickers)
+    tickers_fn = "_".join(plan.tickers)
 
     # 3. Filing Retrieval and NLP Preprocessing
     set_workflow_progress(task_id, "Retrieving filing metadata", 30)
@@ -211,8 +227,7 @@ async def run_riskbrief_workflow(request: RiskBriefRequest, task_id: str = None)
     preprocessing_messages = [s.preprocessing_message for s in evidence.primary_sections + evidence.optional_sections if s.preprocessing_message]
     prep_msg = "; ".join(preprocessing_messages) if preprocessing_messages else None
 
-    # Telemetry accumulator
-    state_accumulator = {"total_prompt_tokens": 0, "total_output_tokens": 0}
+    # Planning token costs are already accumulated in state_accumulator
     raw_filing_tokens = sum(s.token_estimate for s in evidence.primary_sections + evidence.optional_sections)
     if evidence.latest_10q_section:
         raw_filing_tokens += evidence.latest_10q_section.token_estimate
@@ -235,7 +250,7 @@ async def run_riskbrief_workflow(request: RiskBriefRequest, task_id: str = None)
     candidate_risks_json = json.dumps(extracted_output if isinstance(extracted_output, dict) else extracted_output.model_dump())
 
     scoring_prompt = f"""Company: {evidence.company_name}
-Ticker: {plan.ticker}
+Ticker: {tickers_str}
 Filing Section: Item 1A
 Candidate Risks:
 {candidate_risks_json}
@@ -295,7 +310,7 @@ Please populate the final RiskRegister schema and verify all compliance guidelin
     # 8. Export Artifacts to Files
     md_content = generate_markdown(
         register=final_register,
-        ticker=plan.ticker,
+        ticker=tickers_str,
         company_name=evidence.company_name,
         form_type="10-K",
         filing_date=evidence.primary_sections[0].filing_date if evidence.primary_sections else "N/A",
@@ -303,7 +318,7 @@ Please populate the final RiskRegister schema and verify all compliance guidelin
     )
     csv_content = generate_csv(
         register=final_register,
-        ticker=plan.ticker,
+        ticker=tickers_str,
         company_name=evidence.company_name,
         form_type="10-K",
         filing_date=evidence.primary_sections[0].filing_date if evidence.primary_sections else "N/A"
@@ -317,8 +332,8 @@ Please populate the final RiskRegister schema and verify all compliance guidelin
         except Exception:
             pass
 
-    md_filename = f"riskbrief_{plan.ticker}_{filing_year}_10K.md"
-    csv_filename = f"riskbrief_{plan.ticker}_{filing_year}_10K.csv"
+    md_filename = f"riskbrief_{tickers_fn}_{filing_year}_10K.md"
+    csv_filename = f"riskbrief_{tickers_fn}_{filing_year}_10K.csv"
 
     md_path = os.path.join(ARTIFACTS_DIR, md_filename)
     csv_path = os.path.join(ARTIFACTS_DIR, csv_filename)
@@ -331,7 +346,7 @@ Please populate the final RiskRegister schema and verify all compliance guidelin
     res = {
         "status": "completed",
         "company": {
-            "ticker": plan.ticker,
+            "ticker": tickers_str,
             "company_name": evidence.company_name
         },
         "filings_reviewed": [

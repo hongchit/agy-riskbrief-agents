@@ -257,16 +257,6 @@ export default function Home() {
             setTicker={setTicker}
             categories={categories}
             setCategories={setCategories}
-            includeItem7={includeItem7}
-            setIncludeItem7={setIncludeItem7}
-            includeItem7a={includeItem7a}
-            setIncludeItem7a={setIncludeItem7a}
-            include10q={include10q}
-            setInclude10q={setInclude10q}
-            include8k={include8k}
-            setInclude8k={setInclude8k}
-            comparePrevious={comparePrevious}
-            setComparePrevious={setComparePrevious}
             analystGuidance={analystGuidance}
             setAnalystGuidance={setAnalystGuidance}
             onSubmit={handleSubmit}

@@ -5,16 +5,6 @@ interface RequestFormProps {
   setTicker: (val: string) => void;
   categories: string[];
   setCategories: (val: string[]) => void;
-  includeItem7: boolean;
-  setIncludeItem7: (val: boolean) => void;
-  includeItem7a: boolean;
-  setIncludeItem7a: (val: boolean) => void;
-  include10q: boolean;
-  setInclude10q: (val: boolean) => void;
-  include8k: boolean;
-  setInclude8k: (val: boolean) => void;
-  comparePrevious: boolean;
-  setComparePrevious: (val: boolean) => void;
   analystGuidance: string;
   setAnalystGuidance: (val: string) => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -43,16 +33,6 @@ export const RiskBriefRequestForm: React.FC<RequestFormProps> = ({
   setTicker,
   categories,
   setCategories,
-  includeItem7,
-  setIncludeItem7,
-  includeItem7a,
-  setIncludeItem7a,
-  include10q,
-  setInclude10q,
-  include8k,
-  setInclude8k,
-  comparePrevious,
-  setComparePrevious,
   analystGuidance,
   setAnalystGuidance,
   onSubmit,
@@ -130,56 +110,7 @@ export const RiskBriefRequestForm: React.FC<RequestFormProps> = ({
         </div>
       </div>
 
-      <div className="form-group">
-        <label className="form-label">Filing Options</label>
-        <div className="checkbox-group">
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              className="checkbox-input"
-              checked={includeItem7}
-              onChange={(e) => setIncludeItem7(e.target.checked)}
-            />
-            Include 10-K Item 7 (MD&A / Liquidity)
-          </label>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              className="checkbox-input"
-              checked={includeItem7a}
-              onChange={(e) => setIncludeItem7a(e.target.checked)}
-            />
-            Include 10-K Item 7A (Market / FX Risk)
-          </label>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              className="checkbox-input"
-              checked={include10q}
-              onChange={(e) => setInclude10q(e.target.checked)}
-            />
-            Include latest 10-Q Item 1A (Recent Updates)
-          </label>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              className="checkbox-input"
-              checked={include8k}
-              onChange={(e) => setInclude8k(e.target.checked)}
-            />
-            Include latest 8-K event summary
-          </label>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              className="checkbox-input"
-              checked={comparePrevious}
-              onChange={(e) => setComparePrevious(e.target.checked)}
-            />
-            Compare with previous annual report (10-K)
-          </label>
-        </div>
-      </div>
+
 
       <button
         type="submit"
