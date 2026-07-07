@@ -4,29 +4,29 @@
 
 ```mermaid
 flowchart TD
-    User["Analyst"] --> Web["Next.js Web UI<br/>apps/web"]
+    User["Analyst"] --> Web["Next.js Web UI"]
 
-    Web -->|POST /api/riskbrief| Api["FastAPI Backend<br/>services/api"]
-    Api -->|starts background task| Runner["RiskBrief Workflow Runner<br/>src/riskbrief_agent/runner.py"]
-    Api -->|returns task_id| Web
-    Web -->|polls GET /api/riskbrief/status/:task_id| Api
-    Api -->|progress/result payload| Web
+    Web -->|Submit request| Api["FastAPI Backend"]
+    Api -->|Start background task| Runner["RiskBrief Workflow Runner"]
+    Api -->|Return task ID| Web
+    Web -->|Poll status endpoint| Api
+    Api -->|Return progress or result| Web
 
     subgraph Workflow["RiskBrief Workflow"]
-        Validate["Input validation and redirect checks<br/>Python"]
-        Plan["Planning agent<br/>RetrievalPlan"]
-        Retrieve["Filing retrieval controller<br/>Python"]
-        Preprocess["Local NLP preprocessing<br/>chunking, token estimates, compression"]
-        Extract["Risk extraction agent<br/>LLM"]
-        Score["Risk scoring agent<br/>LLM"]
-        Compliance["Compliance safety pass<br/>LLM"]
-        Telemetry["Token and cost telemetry<br/>Python"]
-        Export["Markdown and CSV export<br/>Python"]
+        Validate["Input validation and redirect checks"]
+        Plan["Planning agent"]
+        Retrieve["Filing retrieval controller"]
+        Preprocess["Local NLP preprocessing"]
+        Extract["Risk extraction agent"]
+        Score["Risk scoring agent"]
+        Compliance["Compliance safety pass"]
+        Telemetry["Token and cost telemetry"]
+        Export["Markdown and CSV export"]
     end
 
     Runner --> Validate
-    Validate -->|valid request| Plan
-    Validate -->|blocked request| Completed["Completed response<br/>refusal or validation error"]
+    Validate -->|Valid request| Plan
+    Validate -->|Blocked request| Completed["Refusal or validation error"]
     Plan --> Retrieve
     Retrieve --> Preprocess
     Preprocess --> Extract
@@ -36,20 +36,20 @@ flowchart TD
     Telemetry --> Export
 
     subgraph EdgarBoundary["Read-only SEC EDGAR retrieval boundary"]
-        EdgarClient["EDGAR client wrapper<br/>mcp_servers/riskbrief_edgar_mcp"]
-        Sec["SEC EDGAR<br/>public filings"]
+        EdgarClient["EDGAR client wrapper"]
+        Sec["SEC EDGAR public filings"]
     end
 
-    Retrieve -->|resolve ticker, fetch sections, latest 8-K| EdgarClient
-    EdgarClient -->|identified, rate-limited requests| Sec
-    Sec -->|filing metadata and section text| EdgarClient
+    Retrieve -->|Resolve ticker and fetch filing sections| EdgarClient
+    EdgarClient -->|Identified rate-limited requests| Sec
+    Sec -->|Filing metadata and section text| EdgarClient
     EdgarClient -->|FilingEvidenceBundle| Retrieve
 
-    Export --> Artifacts["Generated artifacts<br/>Markdown / CSV"]
-    Export --> Result["Final risk register response<br/>summary, risks, caveat, costs, artifact URLs"]
+    Export --> Artifacts["Generated Markdown and CSV artifacts"]
+    Export --> Result["Final risk register response"]
     Completed --> Api
     Result --> Api
-    Artifacts --> ArtifactApi["Artifact endpoints<br/>/api/artifacts/markdown<br/>/api/artifacts/csv"]
+    Artifacts --> ArtifactApi["Artifact download endpoints"]
     ArtifactApi --> Web
 ```
 

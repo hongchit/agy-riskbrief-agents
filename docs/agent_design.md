@@ -7,17 +7,18 @@ This document outlines the architectural patterns and cooperation model of the *
 ## 🏗️ Architecture & Data Flow
 
 ```mermaid
-graph TD
-    User([User Request: Ticker & Guidance]) --> Validate[1. Input Validation: Sanitization & Redirection Check]
-    Validate -- Valid Request --> PlanAgent[2. Planning Agent: Dynamic filing requirements & years]
-    PlanAgent --> SpanCheck[3. Span Guardrail: Checks < 13 months, max 2 tickers]
-    SpanCheck --> Retrieve[4. SEC EDGAR Retrieval: MCP Client call]
-    Retrieve --> LocalNLP[5. NLP Preprocessing: Summarize / truncate large texts]
-    LocalNLP --> ExtractAgent[6. Extraction Agent: Extract 5-10 raw risks]
-    ExtractAgent --> ScoreAgent[7. Scoring Agent: Rubric-based scoring /20]
-    ScoreAgent --> ComplianceAgent[8. Compliance Safety Pass: Refines language & caveat]
-    ComplianceAgent --> Export[9. File Exporters: Markdown & CSV artifacts]
-    Export --> UI([Dashboard UI View])
+flowchart TD
+    User["User request with ticker and guidance"] --> Validate["Input validation and redirection check"]
+    Validate -->|Valid request| PlanAgent["Planning agent builds retrieval plan"]
+    Validate -->|Blocked request| Refusal["Return refusal or validation error"]
+    PlanAgent --> SpanCheck["Constraint guardrail checks report span and ticker count"]
+    SpanCheck --> Retrieve["SEC EDGAR retrieval through MCP client"]
+    Retrieve --> LocalNLP["NLP preprocessing summarizes large filing text"]
+    LocalNLP --> ExtractAgent["Extraction agent identifies raw risks"]
+    ExtractAgent --> ScoreAgent["Scoring agent applies disclosure risk rubric"]
+    ScoreAgent --> ComplianceAgent["Compliance agent refines language and caveat"]
+    ComplianceAgent --> Export["Markdown and CSV artifact exporters"]
+    Export --> UI["Dashboard UI view"]
 ```
 
 ---

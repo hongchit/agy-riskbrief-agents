@@ -106,18 +106,18 @@ Fetches a brief summary of current events from recent 8-K filings, scanning for 
 ```mermaid
 sequenceDiagram
     participant Agent as Planning Agent
-    participant Client as MCP Client (FastAPI)
-    participant Server as MCP Server (FastMCP)
+    participant Client as MCP Client
+    participant Server as MCP Server
     participant SEC as SEC EDGAR Server
     
-    Agent->>Client: Formulates RetrievalPlan
-    Client->>Server: Call get_filing_section(ticker, form, section, email, year, quarter)
+    Agent->>Client: Build retrieval plan
+    Client->>Server: Request filing section
     Note over Server: RateLimiter waits if request pool is full
-    Server->>SEC: HTTP GET to SEC archives (using Identity Headers)
+    Server->>SEC: Request SEC archive content with identity headers
     SEC-->>Server: Return raw document content
-    Server->>Server: Parse & extract section HTML to plain text
-    Server-->>Client: Return Section text and metadata
-    Client->>Client: Deterministic text summarization (if length > threshold)
+    Server->>Server: Parse filing section into plain text
+    Server-->>Client: Return section text and metadata
+    Client->>Client: Summarize large text when needed
 ```
 
 ---
