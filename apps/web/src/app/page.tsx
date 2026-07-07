@@ -28,9 +28,13 @@ export default function Home() {
   // Periodic health checks on mount
   useEffect(() => {
     const checkHealth = async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000); // 4 seconds timeout
+
       try {
         const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-        const res = await fetch(`${API_BASE_URL}/api/health`);
+        const res = await fetch(`${API_BASE_URL}/api/health`, { signal: controller.signal });
+        clearTimeout(timeoutId);
         if (res.ok) {
           const data = await res.json();
           if (data.status === "healthy") {
@@ -44,6 +48,7 @@ export default function Home() {
           setSystemStatus("disconnected");
         }
       } catch (err) {
+        clearTimeout(timeoutId);
         setSystemStatus("disconnected");
       }
     };
