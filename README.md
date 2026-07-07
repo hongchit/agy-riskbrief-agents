@@ -2,104 +2,101 @@
 
 RiskBrief Agent is an ADK 2.x financial disclosure workflow that converts public SEC EDGAR filing disclosures into a concise, auditable **risk register** for portfolio risk analysts and investment analysts.
 
-This is a controlled, evidence-grounded agentic workflow equipped with local NLP preprocessing, rubric scoring, safety guardrails, token/cost telemetry, and a dark glassmorphic Next.js frontend web UI.
+This is a controlled, evidence-grounded agentic workflow equipped with an autonomous planning agent, local NLP preprocessing, rubric scoring, safety guardrails, token/cost telemetry, backend status indicators, and a dark glassmorphic Next.js frontend web UI.
 
 ---
 
 ## 🛠️ Features
 
-*   **U.S. Stocks and ETFs Only**: Resolves ticker symbols to SEC CIK/Corporate identities.
-*   **Item 1A Risk Factors**: Primary source evaluation for latest 10-K and 10-Q reports.
-*   **Optional Sections Context**: Incorporates 10-K Item 7 (MD&A / Liquidity) and Item 7A (Market Risk) dynamically based on the requested categories.
-*   **Latest 8-K Summaries**: Fetches the latest current report items and summarizes events.
-*   **Consecutive 10-K Comparisons**: Identifies changes (New, Expanded, Intensified, Unchanged, Reduced, Removed) for reports filed within a 13-month window.
-*   **Local NLP Preprocessing**: Intelligently compresses raw filing sections exceeding token thresholds by extracting risk headings and summarizing details.
-*   **Scoring Rubric**: Scores risks out of 20 using the *Disclosure Risk Score v1* factors (Materiality, Specificity, Evidence, Time Horizon).
-*   **Safety Guardrails**: Implements strict input & output filtering. Prevents stock predictions, price targets, or buy/sell/hold recommendations.
-*   **Token & Cost Telemetry**: Real-time pricing metadata accumulation and reporting for Gemini models.
-*   **Report Exports**: Instant exports to Markdown and CSV files.
+*   **Autonomous Planning Agent**: No manual filing checklist boxes. The agent reads the analyst's custom guidance and dynamically builds a `RetrievalPlan` specifying which ticker(s), years, report types, and sections to query.
+*   **Targeted Ticker & Year Resolution**: Intelligently identifies calendar/fiscal report dates and specific quarters (e.g. Q2/Q4) even for companies with offset fiscal calendars (e.g., Apple Inc.).
+*   **Pre-retrieval Security Guards**: Instantly intercept and refuse requests exceeding limits (max 2 tickers, report spans exceeding 13 months, or off-topic subjects like weather and trading advice) without invoking expensive LLM retrieval loops.
+*   **Dual-Layer Safety Pass**: Rejects invalid, non-public, or predictive statements via Regex rules (Layer 1) and refines output language and metadata formatting using a final Compliance Safety Agent (Layer 2).
+*   **Disclosure Risk Scoring**: Grades risks out of 20 using the *Disclosure Risk Score v1* factors (Materiality, Specificity, Evidence, Time Horizon).
+*   **Token & Cost Telemetry**: Real-time billing estimation for Gemini models, incorporating planning costs.
+*   **Report Exports**: Direct exports to Markdown and CSV files.
 
 ---
 
-## 📁 Repository Structure
+## 📂 Repository Structure
 
 ```text
 agy-riskbrief-agent/
   pyproject.toml             # Python backend dependencies
   README.md                  # This local setup and demo guide
-  PRODUCTION.md              # Production deployment, CI/CD, and scaling guide
   .env.example               # Template environment variables config
+  
+  docs/                      # Architecture and Reference Guides
+    agent_design.md          # Deterministic vs. Agentic flow & cooperation doc
+    scoring_rubric.md        # Disclosure Risk Score v1 criteria
+    troubleshooting.md       # Setup issues, credentials, and port conflicts
+    
+  examples/                  # Showcase Artifacts
+    sample-risk-register.md  # Sanitized example report
+    sample-risk-register.csv # Sanitized example CSV register
+    sample-json-response.json # Sample FastAPI response payload
   
   apps/
     web/                     # Next.js React Web Frontend
-      src/app/page.tsx       # Coordinate components and API polling
-      src/components/        # UI widgets (Forms, Tables, Progress panels)
-      src/services/          # API Client calls
-      src/types/             # TypeScript type definitions
+      src/app/page.tsx       # Polling, states, and health pollers
+      src/components/        # Dashboard tables, forms, and progress views
       
   services/
     api/                     # FastAPI Backend API Server
-      main.py                # Server entrypoint and CORS config
-      routes/                # Endpoints (/api/riskbrief, /api/artifacts)
-      schemas/               # Pydantic requests & responses validation
+      main.py                # Server entrypoint, startup checks, /api/health
+      routes/                # API Endpoints
       
   src/
     riskbrief_agent/         # Core ADK Workflow and Agent Logic
-      agent.py               # Root BaseAgent wrapper for CLI/Playground integration
       runner.py              # Main sequential pipeline orchestrator
       nlp_preprocessor.py    # Local text chunking and compression
       workflow/              # Validation, planning, retrieval, cost steps
       agents/                # Cognitive LLM Agents (Extraction, Scoring, Compliance)
       callbacks/             # ADK tool, output, and telemetry callbacks
-      artifacts/             # Markdown and CSV writer generators
-      config/                # Model pricing, risk taxonomy, and scoring yaml
-      
-  mcp_servers/
-    riskbrief_edgar_mcp/     # Read-only SEC EDGAR MCP Server
-      server.py              # FastMCP server runner
-      edgar_client.py        # Edgar library client integrations
-      tools.py               # Declared tool execution methods
 ```
 
 ---
 
-## ⚙️ Prerequisites
+## 🚀 Setup & Installation
 
-Ensure you have the following installed on your machine:
-1.  **Python 3.11+** and **[uv](https://docs.astral.sh/uv/)** (Python package manager).
-2.  **Node.js LTS** (for the Next.js frontend).
-3.  **Google Cloud SDK** (authenticated with Application Default Credentials).
+### 1. Retrieve the Repository
+Clone the project from GitHub and navigate to the project root:
+```bash
+git clone https://github.com/hongchit/agy-riskbrief-agents.git
+cd agy-riskbrief-agents
+```
 
----
+### 2. Open in Editor
+*   **VS Code / Antigravity IDE**: Open the folder (`File > Open Folder...` and select `agy-riskbrief-agents`).
+*   Select the virtual environment python interpreter (`.venv/bin/python`) when prompted.
 
-## 🚀 Local Development Setup
-
-### 1. Configure Environment Variables
+### 3. Configure Environment Variables
 Create a `.env` file in the root directory:
 ```bash
 cp .env.example .env
 ```
-Open `.env` and fill in your GCP project ID:
+Open `.env` and fill in your GCP credentials and defaults:
 ```env
-GOOGLE_APPLICATION_CREDENTIALS=service-account.json
 GOOGLE_CLOUD_PROJECT=your-gcp-project-id
 GOOGLE_CLOUD_LOCATION=global
+DEFAULT_SEC_EMAIL=analyst@company.com
+DEFAULT_SEC_ORGANIZATION=Asset Management LLC
 ```
 
-### 2. Install Python Dependencies
-Sync all virtual environment packages:
+### 4. Install Backend Dependencies
+Set up the virtual environment and sync Python dependencies:
 ```bash
 uv sync
 agents-cli install
 ```
 
-### 3. Run the Backend API
-Start the FastAPI server (runs on `http://localhost:8000`):
+### 5. Run the Backend API
+Start the FastAPI API server (runs on `http://localhost:8000`). Startup checks will verify your credentials:
 ```bash
 uv run python services/api/main.py
 ```
 
-### 4. Setup and Run the Frontend
+### 6. Setup and Run the Frontend
 Install Node packages and launch the dev server (runs on `http://localhost:3000`):
 ```bash
 cd apps/web
@@ -112,27 +109,24 @@ npm run dev
 ## 🎮 Running the Demo
 
 1.  Open your browser to **`http://localhost:3000`**.
-2.  Provide a valid email in the **SEC EDGAR Identity** form (required for SEC compliance).
-3.  Enter a ticker symbol (e.g. `NVDA`, `AAPL`, `TSLA`).
-4.  Submit the request and observe the **Progress Panel** cycle through stages (resolving ticker, pre-processing text, extracting, scoring, compliance, and exporting artifacts).
-5.  Try clicking one of the **💡 Example Scenarios** on the left column to test:
-    *   **TSLA**: Filter by "Regulatory / legal risk".
-    *   **AAPL**: Include 10-Q quarterly updates.
-    *   **NVDA**: Perform consecutive 10-K comparisons.
-6.  Try typing a redirected prompt like `"Should I buy NVDA?"` and watch the guardrails immediately block and format a compliant refusal.
-7.  Click **Export Markdown** or **Export CSV** to save reports locally.
+2.  Observe the **Backend Status** indicator in the header (polls health status every 10s to verify connection).
+3.  Enter a ticker symbol (e.g. `AAPL`, `NVDA`) and write custom guidance in the **Analyst Custom Guidance** field (e.g., *"Show me supply chain risks in 2024 Q2 and 2025 Q2"*).
+4.  Submit and watch the **Progress Panel** cycle through stages.
+5.  Try entering off-topic queries like `"Is it going to rain?"` or `"Should I buy NVDA?"` and watch the guardrails block it immediately with a redirection notice.
 
 ---
 
 ## 🧪 Running Tests
 
-We use `pytest` for all unit and integration testing:
+Run all unit and integration tests:
 ```bash
 uv run python -m pytest tests/unit tests/integration
 ```
 
 ---
 
-## ⚠️ Professional Caveat
+## 📖 Deep-Dive Documentation
 
-This report is based on public SEC filing disclosures and is intended for research and risk-review support only. It does not provide investment, trading, legal, accounting, or tax advice, and it should be reviewed together with market data, financial analysis, and professional judgment.
+*   Read the **[Agent Design Document](file:///workspaces/agy-riskbrief-agents/docs/agent_design.md)** to inspect the hybrid architecture, deterministic versus agentic steps, and cooperative multi-agent flow.
+*   Review the **[Scoring Rubric Documentation](file:///workspaces/agy-riskbrief-agents/docs/scoring_rubric.md)** to see the granular criteria for the *Disclosure Risk Score v1*.
+*   Refer to the **[Troubleshooting Guide](file:///workspaces/agy-riskbrief-agents/docs/troubleshooting.md)** for GCP permissions, Node build errors, and SEC compliance issues.

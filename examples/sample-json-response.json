@@ -1,0 +1,83 @@
+{
+  "status": "completed",
+  "company": {
+    "ticker": "AAPL",
+    "company_name": "Apple Inc."
+  },
+  "filings_reviewed": [
+    {
+      "form_type": "10-K",
+      "filing_date": "2024-10-31",
+      "accession_number": "0000320193-24-000123"
+    },
+    {
+      "form_type": "10-Q",
+      "filing_date": "2025-01-30",
+      "accession_number": "0000320193-25-000005"
+    }
+  ],
+  "preprocessing": {
+    "applied": false,
+    "message": null
+  },
+  "executive_summary": "Apple Inc. continues to navigate a complex operating and geopolitical environment. Its primary risks remain centered around supply chain concentration in the Asia-Pacific region, rapid technological evolution, and mounting global antitrust scrutiny. Recent filings highlight increased enforcement risks related to digital store fees and platform exclusivity, as well as foreign exchange volatility impacting gross margins.",
+  "risk_register": [
+    {
+      "id": 1,
+      "risk_theme": "Supply Chain Concentration",
+      "category": "Supply chain risk",
+      "priority": "HIGH",
+      "total_score": 15,
+      "materiality": 4,
+      "specificity": 4,
+      "evidence_score": 4,
+      "time_horizon": 3,
+      "evidence": "[AAPL 2024 10-K Item 1A] \"Our manufacturing is concentrated in single-source suppliers located primarily in Asia, exposing us to significant disruption risks.\"",
+      "follow_up_action": "Conduct supplier diversification audits and increase buffer stock levels."
+    },
+    {
+      "id": 2,
+      "risk_theme": "Regulatory Store Fees",
+      "category": "Regulatory / legal risk",
+      "priority": "HIGH",
+      "total_score": 14,
+      "materiality": 4,
+      "specificity": 3,
+      "evidence_score": 4,
+      "time_horizon": 3,
+      "evidence": "[AAPL 2024 10-K Item 1A] \"We face antitrust challenges to our App Store business model and developer fee structures globally.\"",
+      "follow_up_action": "Monitor App Store legal proceedings and prepare contingency plans for fee revisions."
+    },
+    {
+      "id": 3,
+      "risk_theme": "Cybersecurity Threats",
+      "category": "Technology / cybersecurity risk",
+      "priority": "MEDIUM",
+      "total_score": 10,
+      "materiality": 3,
+      "specificity": 3,
+      "evidence_score": 2,
+      "time_horizon": 2,
+      "evidence": "[AAPL 2025 10-Q Item 1A] \"System vulnerabilities, malware, or coordinate attacks could compromise proprietary customer information.\"",
+      "follow_up_action": "Expand implementation of zero-trust network architectures and multi-factor authentication."
+    }
+  ],
+  "sections_reviewed": [
+    "10-K Item 1A",
+    "10-Q Item 1A"
+  ],
+  "caveat": "This report is based on public SEC filing disclosures and is intended for research and risk-review support only. It does not provide investment, trading, legal, accounting, or tax advice, and it should be reviewed together with market data, financial analysis, and professional judgment.",
+  "cost_summary": {
+    "filing_text_tokens": 12450,
+    "input_tokens": 1650,
+    "output_tokens": 820,
+    "input_cost": 0.000247,
+    "output_cost": 0.000492,
+    "total_cost": 0.000739,
+    "model_used": "gemini-2.5-flash"
+  },
+  "artifacts": {
+    "markdown_url": "/api/artifacts/markdown?filename=riskbrief_AAPL_2024_10K.md",
+    "csv_url": "/api/artifacts/csv?filename=riskbrief_AAPL_2024_10K.csv"
+  }
+}
