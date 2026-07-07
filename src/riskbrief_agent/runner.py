@@ -187,13 +187,37 @@ async def run_riskbrief_workflow(request: RiskBriefRequest, task_id: str = None)
         set_workflow_progress(task_id, "Completed", 100, "failed", res)
         return res
 
+    if not plan.is_on_topic:
+        res = {
+            "status": "completed",
+            "company": {"ticker": request.ticker.upper(), "company_name": "N/A"},
+            "filings_reviewed": [],
+            "preprocessing": {"applied": False, "message": None},
+            "executive_summary": plan.off_topic_reason or "The requested topic is out-of-scope.",
+            "risk_register": [],
+            "sections_reviewed": [],
+            "caveat": "Out of scope query.",
+            "cost_summary": {
+                "filing_text_tokens": 0,
+                "input_tokens": state_accumulator["total_prompt_tokens"],
+                "output_tokens": state_accumulator["total_output_tokens"],
+                "input_cost": 0.0,
+                "output_cost": 0.0,
+                "total_cost": 0.0,
+                "model_used": "gemini-2.5-flash"
+            },
+            "artifacts": {"markdown_url": "", "csv_url": ""}
+        }
+        set_workflow_progress(task_id, "Completed", 100, "completed", res)
+        return res
+
     tickers_str = ", ".join(plan.tickers)
     tickers_fn = "_".join(plan.tickers)
 
     # 3. Filing Retrieval and NLP Preprocessing
     set_workflow_progress(task_id, "Retrieving filing metadata", 30)
     try:
-        evidence = execute_retrieval(plan, request.email, request.organization)
+        evidence = execute_retrieval(plan, request.email, request.organization, request.analyst_guidance)
     except Exception as e:
         err_msg = str(e)
         res = {

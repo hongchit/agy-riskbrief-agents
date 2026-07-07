@@ -51,6 +51,29 @@ def check_prompt_injection(text: str) -> bool:
             return True
     return False
 
+def extract_tickers(ticker_input: str, guidance: Optional[str] = None) -> set:
+    """Extract distinct US stock tickers from ticker input and analyst guidance."""
+    tickers = set()
+    
+    # 1. Parse ticker_input (can be comma-separated or space-separated)
+    for word in re.split(r'[\s,;]+', ticker_input):
+        word_clean = re.sub(r'[^a-zA-Z]', '', word).upper()
+        if word_clean and 1 <= len(word_clean) <= 5:
+            tickers.add(word_clean)
+            
+    # 2. Parse guidance
+    if guidance:
+        ignored_words = {
+            "A", "I", "SEC", "CEO", "CFO", "10K", "10Q", "8K", "ITEM", "USA", "USD", "GDP", "AI",
+            "THE", "AND", "FOR", "OUT", "NEW", "ITEM7", "MD", "MD&A"
+        }
+        for word in re.split(r'[\s,;?()!]+', guidance):
+            if word.isupper() and word.isalpha() and 1 <= len(word) <= 5:
+                if word not in ignored_words:
+                    tickers.add(word)
+                    
+    return tickers
+
 def validate_and_check_redirects(
     email: str,
     ticker: str,
@@ -70,17 +93,23 @@ def validate_and_check_redirects(
     if not validate_email(email):
         raise ValueError(f"Invalid email address '{email}'. A valid email is required.")
 
+    # Extract all tickers from ticker input and analyst guidance
+    tickers = extract_tickers(ticker, analyst_guidance)
+    if len(tickers) > 2:
+        return f"I can only analyze and compare a maximum of 2 companies at a time. Please limit your request to 1 or 2 tickers (detected: {', '.join(sorted(tickers))})."
+
+    # Validate ticker formats
+    for t in tickers:
+        if not validate_ticker(t):
+            raise ValueError(
+                f"Invalid US stock/ETF ticker symbol '{t}'. "
+                "Must be 1-5 alphabetical characters."
+            )
+
     # Check ticker redirection first
     redirect_message = check_redirection(ticker)
     if redirect_message:
         return redirect_message
-
-    # Validate ticker format
-    if not validate_ticker(ticker):
-        raise ValueError(
-            f"Invalid US stock/ETF ticker symbol '{ticker}'. "
-            "Must be 1-5 alphabetical characters."
-        )
 
     # Check organization if provided
     if organization:
@@ -99,6 +128,13 @@ def validate_and_check_redirects(
         # Check prompt injection keywords
         if check_prompt_injection(clean_guidance):
             raise ValueError("Request blocked: Potential prompt injection detected in analyst guidance.")
+
+        # Check year span limit in guidance
+        years = [int(y) for y in re.findall(r'\b(20\d{2})\b', clean_guidance)]
+        if len(years) > 1:
+            year_span = max(years) - min(years)
+            if year_span > 1:
+                return f"I can only compare reports spanning at most 13 months (consecutive years). Detected years span: {min(years)} to {max(years)}."
 
         # Check redirection (buy/sell recommendations, stock predictions, etc.)
         redirect_message = check_redirection(clean_guidance)

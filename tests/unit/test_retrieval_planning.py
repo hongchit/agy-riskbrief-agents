@@ -14,3 +14,38 @@ def test_retrieval_2_tickers_limit():
     )
     # The runner enforces len(plan.tickers) <= 2 before execute_retrieval is called or within the pipeline
     assert len(plan.tickers) > 2
+
+def test_validate_tickers_count_limit():
+    """Verify that validate_and_check_redirects returns error if more than 2 tickers are detected."""
+    from src.riskbrief_agent.workflow.input_validation import validate_and_check_redirects
+    # NVDA input ticker + MSFT and GOOG in guidance = 3 tickers
+    redirect = validate_and_check_redirects(
+        email="analyst@example.com",
+        ticker="NVDA",
+        analyst_guidance="Is it better than MSFT and GOOG?"
+    )
+    assert redirect is not None
+    assert "maximum of 2 companies" in redirect
+
+def test_validate_years_span_limit():
+    """Verify that validate_and_check_redirects returns error if requested years span exceeds 13 months."""
+    from src.riskbrief_agent.workflow.input_validation import validate_and_check_redirects
+    # 2023 to 2025 = 2 years span (> 1 year / 13 months)
+    redirect = validate_and_check_redirects(
+        email="analyst@example.com",
+        ticker="NVDA",
+        analyst_guidance="Compare NVDA in 2023 vs 2025."
+    )
+    assert redirect is not None
+    assert "spanning at most 13 months" in redirect
+
+def test_retrieval_plan_off_topic_schema():
+    """Verify that RetrievalPlan schema holds off-topic fields correctly."""
+    plan = RetrievalPlan(
+        tickers=["NVDA"],
+        filings=[],
+        is_on_topic=False,
+        off_topic_reason="Weather queries are not supported."
+    )
+    assert not plan.is_on_topic
+    assert plan.off_topic_reason == "Weather queries are not supported."

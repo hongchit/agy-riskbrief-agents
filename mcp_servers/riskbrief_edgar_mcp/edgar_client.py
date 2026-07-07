@@ -162,7 +162,13 @@ def get_filing_section(ticker: str, form_type: str, section: str, user_email: st
         "source": "SEC EDGAR"
     }
 
-def get_latest_8k_summary(ticker: str, max_events: int, user_email: str, organization: Optional[str] = None) -> dict:
+def get_latest_8k_summary(
+    ticker: str,
+    max_events: int,
+    user_email: str,
+    organization: Optional[str] = None,
+    analyst_guidance: Optional[str] = None
+) -> dict:
     if not validate_email(user_email):
         raise ValueError("A valid email is required for SEC EDGAR access.")
     if not validate_ticker(ticker):
@@ -186,8 +192,23 @@ def get_latest_8k_summary(ticker: str, max_events: int, user_email: str, organiz
         }
         
     latest_filing = filings[0]
-    obj = latest_filing.obj()
     
+    # Search for Item 5.02 (governance/officer transition) if requested
+    if analyst_guidance:
+        mgmt_keywords = ["management", "ceo", "cfo", "transition", "officer", "director", "board", "executive", "resign", "appointment", "departure", "hire"]
+        if any(kw in analyst_guidance.lower() for kw in mgmt_keywords):
+            for f in filings[:10]:
+                try:
+                    obj = f.obj()
+                    items = obj.items if hasattr(obj, "items") else []
+                    items_str = str(items)
+                    if "5.02" in items_str:
+                        latest_filing = f
+                        break
+                except Exception:
+                    continue
+
+    obj = latest_filing.obj()
     items = obj.items if hasattr(obj, "items") else []
     text = obj.text() if hasattr(obj, "text") and callable(obj.text) else ""
     if not text and hasattr(obj, "text"):

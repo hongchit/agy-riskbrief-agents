@@ -5,7 +5,7 @@ from src.riskbrief_agent.nlp_preprocessor import preprocess_text
 from src.riskbrief_agent.agents.risk_planning_agent import RetrievalPlan, PlannedFiling
 from src.riskbrief_agent.schemas.filing_evidence import FilingEvidenceBundle, SectionEvidence
 
-def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None) -> FilingEvidenceBundle:
+def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None, analyst_guidance: Optional[str] = None) -> FilingEvidenceBundle:
     """Retrieve all SEC filing sections outlined in the RetrievalPlan.
 
     Enforces email validation, security resolution, 2-ticker limit, 13-month span limit, and applies preprocessing.
@@ -14,6 +14,7 @@ def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None)
         plan: The generated retrieval plan.
         email: The user's compliance email.
         organization: Optional organization details.
+        analyst_guidance: Optional user instructions.
 
     Returns:
         A FilingEvidenceBundle populated with retrieved and preprocessed sections.
@@ -41,7 +42,8 @@ def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None)
                     ticker=ticker,
                     max_events=1,
                     user_email=email,
-                    organization=organization
+                    organization=organization,
+                    analyst_guidance=analyst_guidance
                 )
                 latest_8k_summary = data
             except Exception:

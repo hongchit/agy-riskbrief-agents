@@ -13,10 +13,21 @@ class RetrievalPlan(BaseModel):
     tickers: List[str] = Field(description="List of ticker symbols to process (limit: at most 2 tickers).")
     filings: List[PlannedFiling] = Field(description="List of specific filings and sections to retrieve.")
     compare_mode: bool = Field(False, description="Whether this is a comparative request between two tickers or consecutive years.")
+    is_on_topic: bool = Field(True, description="Set to False if the request is off-topic (e.g., weather, general knowledge, sports, commodity prices like physical gold, stock directions like 'going higher', or out-of-scope).")
+    off_topic_reason: Optional[str] = Field(None, description="Clear, professional explanation of why the request is off-topic and cannot be processed.")
 
-PLANNING_INSTRUCTION = """You are a financial planning coordinator. Your task is to analyze the user's ticker and custom analyst guidance, and formulate a structured RetrievalPlan specifying which tickers, filing forms, sections, and years to retrieve.
+PLANNING_INSTRUCTION = """You are a financial planning coordinator. Your task is to analyze the user's ticker and custom analyst guidance, and formulate a structured RetrievalPlan.
 
-Guidelines:
+Scope Guidelines:
+1. The request MUST be on-topic. On-topic requests involve analyzing US listed stocks, ETFs, corporate risk profiles, or public SEC disclosures.
+2. Off-topic requests include:
+   - Weather queries (e.g., 'Is it going to rain?').
+   - General trivia, recipes, sports, or chit-chat.
+   - Predictions of stock direction or price movements (e.g., 'Is it going higher?', 'Will NVDA stock rise?').
+   - Cryptocurrencies (e.g., Bitcoin) or physical commodity price speculation (e.g. physical gold commodity, gold price trends). Note: The stock ticker 'GOLD' representing Barrick Gold Corporation (a stock) is in-scope. However, discussing physical gold prices is off-topic.
+3. If the request is off-topic, set 'is_on_topic' to False and write a friendly explanation in 'off_topic_reason' explaining that RiskBrief Agent only supports US stock/ETF filing risk analysis.
+
+Plan Guidelines:
 1. Identify the ticker symbols requested (at most 2 tickers). If the user mentions two tickers (e.g., 'compare NVDA and AMD') or inputs a ticker, include them in the 'tickers' list.
 2. Identify the filings and sections needed based on the guidance:
    - If the user asks about general risks, retrieve 'Item 1A' of '10-K'.
