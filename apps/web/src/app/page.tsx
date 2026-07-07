@@ -15,9 +15,67 @@ import { RiskBriefResponse, TaskProgress } from "../types/riskbrief";
 
 export default function Home() {
   // Edgar Tracking States
-  const [email, setEmail] = useState("analyst@riskbrief.com");
+  const [email, setEmail] = useState("");
   const [organization, setOrganization] = useState("");
+  const [defaultEmail, setDefaultEmail] = useState("analyst@riskbrief.com");
+  const [defaultOrg, setDefaultOrg] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
+
+  // Health and verification states
+  const [systemStatus, setSystemStatus] = useState<"checking" | "healthy" | "degraded" | "disconnected">("checking");
+  const [systemErrors, setSystemErrors] = useState<string[]>([]);
+
+  // Periodic health checks on mount
+  useEffect(() => {
+    const checkHealth = async () => {
+      try {
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+        const res = await fetch(`${API_BASE_URL}/api/health`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === "healthy") {
+            setSystemStatus("healthy");
+            setSystemErrors([]);
+          } else {
+            setSystemStatus("degraded");
+            setSystemErrors(data.errors || ["Degraded configuration status"]);
+          }
+        } else {
+          setSystemStatus("disconnected");
+        }
+      } catch (err) {
+        setSystemStatus("disconnected");
+      }
+    };
+
+    checkHealth();
+    const interval = setInterval(checkHealth, 10000); // Check every 10 seconds
+    return () => clearInterval(interval);
+  }, []);
+
+  // Load defaults from backend config on mount
+  useEffect(() => {
+    const loadConfig = async () => {
+      try {
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+        const res = await fetch(`${API_BASE_URL}/api/config`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.default_email) {
+            setEmail(data.default_email);
+            setDefaultEmail(data.default_email);
+          }
+          if (data.default_org !== undefined) {
+            setOrganization(data.default_org);
+            setDefaultOrg(data.default_org);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load config from backend", err);
+      }
+    };
+    loadConfig();
+  }, []);
 
   // Request Form States
   const [ticker, setTicker] = useState("NVDA");
@@ -143,7 +201,32 @@ export default function Home() {
 
   return (
     <div className="app-container">
-      <header className="header">
+      <header className="header" style={{ position: "relative" }}>
+        <div style={{ position: "absolute", top: 0, right: 0 }}>
+          {systemStatus === "healthy" && (
+            <span style={{ fontSize: "0.85rem", background: "rgba(16, 185, 129, 0.1)", color: "var(--secondary)", padding: "0.35rem 0.75rem", borderRadius: "9999px", border: "1px solid rgba(16, 185, 129, 0.2)", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+              <span style={{ width: "8px", height: "8px", background: "var(--secondary)", borderRadius: "50%", display: "inline-block" }}></span>
+              Backend: Connected 🟢
+            </span>
+          )}
+          {systemStatus === "degraded" && (
+            <span style={{ fontSize: "0.85rem", background: "rgba(245, 158, 11, 0.1)", color: "var(--warning)", padding: "0.35rem 0.75rem", borderRadius: "9999px", border: "1px solid rgba(245, 158, 11, 0.2)", display: "inline-flex", alignItems: "center", gap: "0.35rem" }} title={systemErrors.join(", ")}>
+              <span style={{ width: "8px", height: "8px", background: "var(--warning)", borderRadius: "50%", display: "inline-block" }}></span>
+              Backend: Degraded 🟡
+            </span>
+          )}
+          {systemStatus === "disconnected" && (
+            <span style={{ fontSize: "0.85rem", background: "rgba(239, 68, 68, 0.1)", color: "var(--danger)", padding: "0.35rem 0.75rem", borderRadius: "9999px", border: "1px solid rgba(239, 68, 68, 0.2)", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+              <span style={{ width: "8px", height: "8px", background: "var(--danger)", borderRadius: "50%", display: "inline-block" }}></span>
+              Backend: Offline 🔴
+            </span>
+          )}
+          {systemStatus === "checking" && (
+            <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+              Backend: Checking...
+            </span>
+          )}
+        </div>
         <h1>RiskBrief Agent MVP</h1>
         <p>Convert public SEC disclosures into evidence-grounded risk registers</p>
       </header>
@@ -157,6 +240,8 @@ export default function Home() {
             organization={organization}
             setOrganization={setOrganization}
             validationError={emailError}
+            placeholderEmail={defaultEmail}
+            placeholderOrg={defaultOrg}
           />
 
           <RiskBriefRequestForm

@@ -30,6 +30,8 @@ from riskbrief_agent.app_utils.telemetry import setup_telemetry
 from riskbrief_agent.app_utils.typing import Feedback
 
 load_dotenv()
+import os
+os.environ.pop("GOOGLE_GENAI_USE_ENTERPRISE", None)
 setup_telemetry()
 _, project_id = google.auth.default()
 logging_client = google_cloud_logging.Client()
@@ -93,6 +95,65 @@ def collect_feedback(feedback: Feedback) -> dict[str, str]:
         import logging as local_logging
         local_logging.info(f"Feedback collected (local fallback): {feedback.model_dump()}")
     return {"status": "success"}
+
+
+def check_dependent_services():
+    """Verify that credentials and dependencies are correctly configured without calling active endpoints."""
+    status = {"vertex_ai": "configured", "mcp_server": "ready", "errors": []}
+    
+    # 1. Check Vertex AI / Gemini API Credentials
+    use_vertex = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "").lower() in ("true", "1")
+    if use_vertex:
+        cred_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
+        if cred_path and not os.path.exists(cred_path):
+            status["errors"].append(f"Vertex AI credentials file not found: {cred_path}")
+            status["vertex_ai"] = "missing_credentials"
+        else:
+            try:
+                import google.auth
+                google.auth.default()
+            except Exception as e:
+                status["errors"].append(f"Failed to load Vertex AI default credentials: {str(e)}")
+                status["vertex_ai"] = "auth_error"
+    else:
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            status["errors"].append("GEMINI_API_KEY is not set in environment.")
+            status["vertex_ai"] = "missing_api_key"
+            
+    # 2. Check local SEC EDGAR library availability
+    try:
+        import edgar
+    except ImportError as e:
+        status["errors"].append(f"SEC EDGAR library import failed: {str(e)}")
+        status["mcp_server"] = "missing_dependency"
+        
+    return status
+
+@app.get("/api/health")
+def health_check():
+    """Endpoint for checking api config health."""
+    status = check_dependent_services()
+    if status["errors"]:
+        return {
+            "status": "degraded",
+            "vertex_ai": status["vertex_ai"],
+            "mcp_server": status["mcp_server"],
+            "errors": status["errors"]
+        }
+    return {
+        "status": "healthy",
+        "vertex_ai": "ready",
+        "mcp_server": "ready"
+    }
+
+@app.get("/api/config")
+def get_config():
+    """Return default email and organization configuration."""
+    return {
+        "default_email": os.getenv("NEXT_PUBLIC_DEFAULT_EMAIL") or os.getenv("SEC_USER_EMAIL") or "analyst@riskbrief.com",
+        "default_org": os.getenv("NEXT_PUBLIC_DEFAULT_ORG") or os.getenv("SEC_ORGANIZATION") or ""
+    }
 
 
 # Main execution

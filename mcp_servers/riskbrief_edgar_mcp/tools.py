@@ -1,16 +1,22 @@
 from typing import Optional
 from mcp_servers.riskbrief_edgar_mcp import edgar_client
 
-def resolve_security(ticker: str) -> dict:
+def resolve_security(
+    ticker: str,
+    user_email: Optional[str] = None,
+    organization: Optional[str] = None
+) -> dict:
     """Resolve ticker to company identity and supported security type.
 
     Args:
         ticker: The US stock or ETF ticker symbol (e.g. NVDA, AAPL).
+        user_email: Optional user email for SEC compliance.
+        organization: Optional organization or name.
 
     Returns:
         A dictionary with resolution details and is_supported flag.
     """
-    return edgar_client.resolve_security(ticker)
+    return edgar_client.resolve_security(ticker, user_email, organization)
 
 def get_latest_filing_metadata(
     ticker: str,

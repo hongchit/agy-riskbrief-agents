@@ -17,7 +17,7 @@ def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None)
         A FilingEvidenceBundle populated with retrieved and preprocessed sections.
     """
     # 1. Resolve security
-    sec_info = edgar_client.resolve_security(plan.ticker)
+    sec_info = edgar_client.resolve_security(plan.ticker, user_email=email, organization=organization)
     if not sec_info.get("is_supported"):
         raise ValueError(
             f"Filing retrieval blocked: Ticker '{plan.ticker}' is not supported or not found on SEC EDGAR. "
@@ -44,7 +44,7 @@ def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None)
             ticker=plan.ticker,
             form_type="10-K",
             section=sec_name,
-            filing_date=data.get("filing_date", ""),
+            filing_date=str(data.get("filing_date", "")),
             accession_number=data.get("accession_number", ""),
             text=proc_text,
             char_count=len(proc_text),
@@ -72,7 +72,7 @@ def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None)
                 ticker=plan.ticker,
                 form_type="10-K",
                 section=sec_name,
-                filing_date=data.get("filing_date", ""),
+                filing_date=str(data.get("filing_date", "")),
                 accession_number=data.get("accession_number", ""),
                 text=proc_text,
                 char_count=len(proc_text),
@@ -104,7 +104,7 @@ def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None)
                 ticker=plan.ticker,
                 form_type="10-Q",
                 section="Item 1A",
-                filing_date=data.get("filing_date", ""),
+                filing_date=str(data.get("filing_date", "")),
                 accession_number=data.get("accession_number", ""),
                 text=proc_text,
                 char_count=len(proc_text),

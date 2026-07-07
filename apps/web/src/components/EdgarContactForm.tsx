@@ -6,6 +6,8 @@ interface EdgarContactFormProps {
   organization: string;
   setOrganization: (val: string) => void;
   validationError: string | null;
+  placeholderEmail?: string;
+  placeholderOrg?: string;
 }
 
 export const EdgarContactForm: React.FC<EdgarContactFormProps> = ({
@@ -14,6 +16,8 @@ export const EdgarContactForm: React.FC<EdgarContactFormProps> = ({
   organization,
   setOrganization,
   validationError,
+  placeholderEmail,
+  placeholderOrg,
 }) => {
   return (
     <div className="card mb-md">
@@ -29,7 +33,7 @@ export const EdgarContactForm: React.FC<EdgarContactFormProps> = ({
         <input
           type="email"
           className="form-input"
-          placeholder="analyst@example.com"
+          placeholder={placeholderEmail || "analyst@example.com"}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -46,7 +50,7 @@ export const EdgarContactForm: React.FC<EdgarContactFormProps> = ({
         <input
           type="text"
           className="form-input"
-          placeholder="Portfolio Research Partners"
+          placeholder={placeholderOrg || "Portfolio Research Partners"}
           value={organization}
           onChange={(e) => setOrganization(e.target.value)}
         />

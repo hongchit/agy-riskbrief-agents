@@ -4,7 +4,20 @@ from typing import Optional, List, Dict, Any
 from mcp_servers.riskbrief_edgar_mcp.rate_limit import sec_rate_limiter
 from mcp_servers.riskbrief_edgar_mcp.validators import validate_ticker, validate_email
 
-def resolve_security(ticker: str) -> dict:
+def format_filing_date(d) -> str:
+    if not d:
+        return ""
+    if isinstance(d, str):
+        return d
+    if hasattr(d, "strftime"):
+        return d.strftime("%Y-%m-%d")
+    return str(d)
+
+def resolve_security(
+    ticker: str,
+    user_email: Optional[str] = None,
+    organization: Optional[str] = None
+) -> dict:
     if not validate_ticker(ticker):
         return {
             "ticker": ticker,
@@ -27,13 +40,18 @@ def resolve_security(ticker: str) -> dict:
             "is_supported": False
         }
     
-    sec_rate_limiter.wait_if_needed()
-    try:
+    # Ensure identity is correctly set before calling EDGAR
+    if user_email and validate_email(user_email):
+        org_str = f"{organization} " if organization else ""
+        edgar.set_identity(f"{org_str}{user_email}".strip())
+    else:
         try:
             edgar.get_identity()
         except Exception:
             edgar.set_identity("RiskBriefAgent user@example.com")
             
+    sec_rate_limiter.wait_if_needed()
+    try:
         company = edgar.Company(upper_ticker)
         if company:
             return {
@@ -75,7 +93,7 @@ def get_latest_filing_metadata(ticker: str, form_type: str, user_email: str, org
     return {
         "ticker": ticker.upper(),
         "form_type": form_type,
-        "filing_date": latest_filing.filing_date,
+        "filing_date": format_filing_date(latest_filing.filing_date),
         "period_end": latest_filing.period_of_report,
         "accession_number": latest_filing.accession_number,
         "primary_document_url": latest_filing.filing_url,
@@ -136,7 +154,7 @@ def get_filing_section(ticker: str, form_type: str, section: str, user_email: st
         "ticker": ticker.upper(),
         "form_type": form_type,
         "section": section,
-        "filing_date": latest_filing.filing_date,
+        "filing_date": format_filing_date(latest_filing.filing_date),
         "accession_number": latest_filing.accession_number,
         "text": text,
         "char_count": char_count,
@@ -180,7 +198,7 @@ def get_latest_8k_summary(ticker: str, max_events: int, user_email: str, organiz
     return {
         "ticker": ticker.upper(),
         "form_type": "8-K",
-        "filing_date": latest_filing.filing_date,
+        "filing_date": format_filing_date(latest_filing.filing_date),
         "items": items,
         "summary": summary,
         "accession_number": latest_filing.accession_number,
@@ -205,8 +223,10 @@ def get_consecutive_annual_reports(ticker: str, section: str, max_month_gap: int
     current_filing = filings[0]
     previous_filing = filings[1]
     
-    d1 = datetime.strptime(current_filing.filing_date, "%Y-%m-%d")
-    d2 = datetime.strptime(previous_filing.filing_date, "%Y-%m-%d")
+    curr_date = format_filing_date(current_filing.filing_date)
+    prev_date = format_filing_date(previous_filing.filing_date)
+    d1 = datetime.strptime(curr_date, "%Y-%m-%d")
+    d2 = datetime.strptime(prev_date, "%Y-%m-%d")
     
     month_gap = (d1.year - d2.year) * 12 + d1.month - d2.month
     
@@ -216,12 +236,12 @@ def get_consecutive_annual_reports(ticker: str, section: str, max_month_gap: int
             "section": section,
             "current": {
                 "form_type": "10-K",
-                "filing_date": current_filing.filing_date,
+                "filing_date": curr_date,
                 "text": ""
             },
             "previous": {
                 "form_type": "10-K",
-                "filing_date": previous_filing.filing_date,
+                "filing_date": prev_date,
                 "text": ""
             },
             "comparison_allowed": False
@@ -260,12 +280,12 @@ def get_consecutive_annual_reports(ticker: str, section: str, max_month_gap: int
         "section": section,
         "current": {
             "form_type": "10-K",
-            "filing_date": current_filing.filing_date,
+            "filing_date": format_filing_date(current_filing.filing_date),
             "text": current_text or ""
         },
         "previous": {
             "form_type": "10-K",
-            "filing_date": previous_filing.filing_date,
+            "filing_date": format_filing_date(previous_filing.filing_date),
             "text": previous_text or ""
         },
         "comparison_allowed": True

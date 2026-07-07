@@ -236,3 +236,12 @@ def test_collect_feedback(server_fixture: subprocess.Popen[str]) -> None:
         FEEDBACK_URL, json=feedback_data, headers=HEADERS, timeout=10
     )
     assert response.status_code == 200
+
+
+def test_get_config(server_fixture: subprocess.Popen[str]) -> None:
+    """Test the /api/config endpoint returns default email and org."""
+    response = requests.get(f"{BASE_URL}/api/config", timeout=10)
+    assert response.status_code == 200
+    config = response.json()
+    assert "default_email" in config
+    assert "default_org" in config

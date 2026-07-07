@@ -20,7 +20,9 @@ WORKDIR /code
 
 COPY ./pyproject.toml ./README.md ./uv.lock* ./
 
-COPY ./riskbrief_agent ./riskbrief_agent
+COPY ./src ./src
+COPY ./services ./services
+COPY ./mcp_servers ./mcp_servers
 
 RUN uv sync --frozen
 
@@ -32,4 +34,4 @@ ENV AGENT_VERSION=${AGENT_VERSION}
 
 EXPOSE 8080
 
-CMD ["uv", "run", "uvicorn", "riskbrief_agent.fast_api_app:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["uv", "run", "uvicorn", "services.api.main:app", "--host", "0.0.0.0", "--port", "8080"]
