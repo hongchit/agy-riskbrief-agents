@@ -1,0 +1,5 @@
+{
+  "model": "gemini-2.5-flash",
+  "input_price_per_1m": 0.30,
+  "output_price_per_1m": 2.50
+}

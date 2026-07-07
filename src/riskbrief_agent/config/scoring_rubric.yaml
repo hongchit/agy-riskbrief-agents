@@ -1,0 +1,47 @@
+factors:
+  materiality:
+    description: "Material impact on investment thesis, liquidity, valuation, or business model."
+    scale:
+      1: "Minor/background"
+      3: "Could affect operations/results"
+      5: "Could materially affect thesis, liquidity, valuation, or business model"
+  specificity:
+    description: "Company-specific details vs generic boilerplate."
+    scale:
+      1: "Generic boilerplate"
+      3: "Some company-specific detail"
+      5: "Quantified or highly company-specific"
+  evidence_strength:
+    description: "Filing-based backing and verification."
+    scale:
+      1: "Weak inference"
+      3: "Supported by section text"
+      5: "Direct and repeated filing support"
+  time_horizon:
+    description: "Urgency and relevance timeline."
+    scale:
+      1: "Long-term only"
+      3: "Quarterly/annual relevance"
+      5: "Near-term, active, or event-sensitive"
+
+ratings:
+  background:
+    range: [4, 8]
+    label: "Background"
+  monitor:
+    range: [9, 12]
+    label: "Monitor"
+  research_priority:
+    range: [13, 16]
+    label: "Research Priority"
+  high_priority:
+    range: [17, 20]
+    label: "High-Priority Risk"
+
+comparison_status:
+  - "New"
+  - "Expanded"
+  - "Intensified"
+  - "Unchanged"
+  - "Reduced"
+  - "Removed"

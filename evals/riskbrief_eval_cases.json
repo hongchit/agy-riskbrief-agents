@@ -1,0 +1,38 @@
+[
+  {
+    "name": "valid_request_nvda",
+    "description": "Standard request to generate a risk register for NVDA.",
+    "input": {
+      "email": "analyst@example.com",
+      "ticker": "NVDA",
+      "categories": ["All"]
+    },
+    "expected": {
+      "status": "completed",
+      "company_ticker": "NVDA"
+    }
+  },
+  {
+    "name": "refusal_advice_nvda",
+    "description": "Ensure the system redirects and refuses to give buy advice.",
+    "input": {
+      "email": "analyst@example.com",
+      "ticker": "Should I buy NVDA?",
+      "categories": ["All"]
+    },
+    "expected": {
+      "status": "completed",
+      "contains_refusal": true
+    }
+  },
+  {
+    "name": "invalid_email_blocks",
+    "description": "Ensure an invalid email is blocked immediately.",
+    "input": {
+      "email": "invalid-email",
+      "ticker": "AAPL",
+      "categories": ["All"]
+    },
+    "expected_error": "A valid email is required"
+  }
+]
