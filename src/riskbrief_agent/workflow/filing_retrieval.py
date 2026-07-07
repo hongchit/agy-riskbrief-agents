@@ -43,7 +43,8 @@ def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None,
                     max_events=1,
                     user_email=email,
                     organization=organization,
-                    analyst_guidance=analyst_guidance
+                    analyst_guidance=analyst_guidance,
+                    year=pf.year
                 )
                 latest_8k_summary = data
             except Exception:
@@ -55,7 +56,9 @@ def execute_retrieval(plan: RetrievalPlan, email: str, organization: str = None,
                     form_type=pf.form_type,
                     section=pf.section,
                     user_email=email,
-                    organization=organization
+                    organization=organization,
+                    year=pf.year,
+                    quarter=pf.quarter
                 )
                 raw_text = data.get("text", "")
                 proc_text, applied, msg = preprocess_text(raw_text)

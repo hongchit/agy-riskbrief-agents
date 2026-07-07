@@ -8,6 +8,7 @@ class PlannedFiling(BaseModel):
     form_type: str = Field(description="Filing form type: '10-K', '10-Q', or '8-K'.")
     section: str = Field(description="Section/Item number (e.g., 'Item 1A', 'Item 7', 'Item 7A', or '8-K Event').")
     year: Optional[int] = Field(None, description="The specific calendar year of the filing (e.g. 2025, 2026), or null for the latest available.")
+    quarter: Optional[int] = Field(None, description="The specific quarter of the filing (1, 2, 3, or 4 for Q1, Q2, Q3, Q4) for 10-Q filings, or null/None.")
 
 class RetrievalPlan(BaseModel):
     tickers: List[str] = Field(description="List of ticker symbols to process (limit: at most 2 tickers).")
@@ -36,7 +37,9 @@ Plan Guidelines:
    - If the user asks about recent events, recent quarterly risks, or recent quarters, retrieve 'Item 1A' of '10-Q'.
    - If the user asks about management changes, press releases, or recent event-driven updates, retrieve '8-K Event'.
 3. Limit the report span to at most 13 months. If consecutive annual reports are needed, retrieve the latest 10-K and the previous consecutive 10-K (Item 1A).
-4. If no specific filing form is mentioned, default to retrieving '10-K' and section 'Item 1A'.
+4. If the user specifies a calendar or fiscal year in the guidance (e.g. 'management change in 2025', '2025 10-K'), extract that year and set the 'year' field of the corresponding PlannedFiling(s) to that integer (e.g., 2025). Otherwise, leave it as null.
+5. If the user specifies one or multiple quarters with years (e.g., '2024 Q2 and 2025 Q2', 'second quarter of 2024', 'Q3 2025'), create a separate PlannedFiling for each quarter, and pair it with its exact requested year (e.g. PlannedFiling(quarter=2, year=2024) and PlannedFiling(quarter=2, year=2025)). Set the 'form_type' to '10-Q' (or '10-K' for Q4 if appropriate) and set 'quarter' to the integer value (1, 2, 3, or 4).
+6. If no specific filing form is mentioned, default to retrieving '10-K' and section 'Item 1A'.
 """
 
 def create_risk_planning_agent(model_name: str = "gemini-2.5-flash") -> Agent:

@@ -260,9 +260,13 @@ async def run_riskbrief_workflow(request: RiskBriefRequest, task_id: str = None)
     set_workflow_progress(task_id, "Extracting risks", 60)
     extractor = create_risk_extraction_agent()
     evidence_bundle_json = evidence.model_dump_json()
-    extractor_prompt = evidence_bundle_json
-    if request.analyst_guidance:
-        extractor_prompt = f"Analyst Custom Guidance (strictly follow if relevant): {request.analyst_guidance}\n\nSEC filing disclosures:\n{evidence_bundle_json}"
+    extractor_prompt = f"""Company Name: {evidence.company_name}
+Ticker Symbol: {tickers_str}
+Analyst Custom Guidance (strictly follow if relevant): {request.analyst_guidance or 'None'}
+
+SEC filing disclosures:
+{evidence_bundle_json}
+"""
 
     extracted_output = await run_agent_step(extractor, extractor_prompt, state_accumulator)
     if not extracted_output:
@@ -294,7 +298,11 @@ Candidate Risks:
     elif hasattr(extracted_output, "executive_summary"):
         initial_summary = getattr(extracted_output, "executive_summary", "")
 
-    compliance_prompt = f"""Scored Risks to verify and filter:
+    compliance_prompt = f"""Company Name: {evidence.company_name}
+Ticker Symbol: {tickers_str}
+Analyst Custom Guidance (strictly verify executive summary addresses this directly): {request.analyst_guidance or 'None'}
+
+Scored Risks to verify and filter:
 {scored_risks_json}
 
 Initial Executive Summary (contains filing and custom analyst guidance context):
@@ -305,8 +313,6 @@ Please populate the final RiskRegister schema and verify all compliance guidelin
 2. The sections reviewed: {sections_reviewed}.
 3. Preprocessing applied: {preprocessing_applied}, details: {prep_msg}.
 """
-    if request.analyst_guidance:
-        compliance_prompt = f"Analyst Custom Guidance (Ensure the executive summary addresses this request directly based on the reviewed disclosures): {request.analyst_guidance}\n\n{compliance_prompt}"
 
     final_register = await run_agent_step(compliance_agent, compliance_prompt, state_accumulator)
     if not final_register:
@@ -367,19 +373,27 @@ Please populate the final RiskRegister schema and verify all compliance guidelin
     with open(csv_path, "w") as f:
         f.write(csv_content)
 
+    filings_reviewed = []
+    for s in evidence.primary_sections:
+        filings_reviewed.append({
+            "form_type": s.form_type,
+            "filing_date": s.filing_date,
+            "accession_number": s.accession_number
+        })
+    if evidence.latest_8k_summary:
+        filings_reviewed.append({
+            "form_type": "8-K",
+            "filing_date": evidence.latest_8k_summary.get("filing_date", "N/A"),
+            "accession_number": evidence.latest_8k_summary.get("accession_number", "N/A")
+        })
+
     res = {
         "status": "completed",
         "company": {
             "ticker": tickers_str,
             "company_name": evidence.company_name
         },
-        "filings_reviewed": [
-            {
-                "form_type": "10-K",
-                "filing_date": s.filing_date,
-                "accession_number": s.accession_number
-            } for s in evidence.primary_sections
-        ],
+        "filings_reviewed": filings_reviewed,
         "preprocessing": {
             "applied": preprocessing_applied,
             "message": prep_msg

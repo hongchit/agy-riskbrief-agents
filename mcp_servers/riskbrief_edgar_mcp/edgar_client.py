@@ -100,7 +100,51 @@ def get_latest_filing_metadata(ticker: str, form_type: str, user_email: str, org
         "source": "SEC EDGAR"
     }
 
-def get_filing_section(ticker: str, form_type: str, section: str, user_email: str, organization: Optional[str] = None) -> dict:
+def matches_quarter(f, target_quarter: int, target_year: int) -> bool:
+    date_str = None
+    if hasattr(f, "period_of_report") and f.period_of_report:
+        date_str = str(f.period_of_report)
+    elif f.filing_date:
+        date_str = str(f.filing_date)
+        
+    if not date_str:
+        return False
+        
+    try:
+        parts = date_str.split("-")
+        yr = int(parts[0])
+        mon = int(parts[1])
+        
+        cal_q = (mon - 1) // 3 + 1
+        
+        # 1. Match calendar quarter directly
+        if cal_q == target_quarter and yr == target_year:
+            return True
+            
+        # 2. Match fiscal-shifted quarter (e.g. Apple ends late Sep)
+        # Fiscal Q1 ends in Dec of calendar year target_year - 1
+        if target_quarter == 1:
+            if mon in (10, 11, 12) and yr == target_year - 1:
+                return True
+        else:
+            # Fiscal Q2, Q3, Q4 end in calendar year target_year
+            if yr == target_year:
+                fiscal_q = (cal_q % 4) + 1
+                if fiscal_q == target_quarter:
+                    return True
+    except Exception:
+        pass
+    return False
+
+def get_filing_section(
+    ticker: str,
+    form_type: str,
+    section: str,
+    user_email: str,
+    organization: Optional[str] = None,
+    year: Optional[int] = None,
+    quarter: Optional[int] = None
+) -> dict:
     if not validate_email(user_email):
         raise ValueError("A valid email is required for SEC EDGAR access.")
     if not validate_ticker(ticker):
@@ -116,6 +160,50 @@ def get_filing_section(ticker: str, form_type: str, section: str, user_email: st
         raise ValueError(f"No filings of type {form_type} found for {ticker}.")
         
     latest_filing = filings[0]
+    if year:
+        found = False
+        if quarter:
+            for f in filings:
+                if matches_quarter(f, quarter, year):
+                    latest_filing = f
+                    found = True
+                    break
+        
+        if not found:
+            for f in filings:
+                f_year = None
+                if hasattr(f, "period_of_report") and f.period_of_report:
+                    try:
+                        f_year = int(str(f.period_of_report).split("-")[0])
+                    except Exception:
+                        pass
+                if not f_year and f.filing_date:
+                    try:
+                        f_year = int(str(f.filing_date).split("-")[0])
+                    except Exception:
+                        pass
+                if f_year == year:
+                    latest_filing = f
+                    found = True
+                    break
+                    
+        if not found and form_type == "10-Q":
+            try:
+                k_filings = company.get_filings(form="10-K")
+                for f in k_filings:
+                    f_year = None
+                    if hasattr(f, "period_of_report") and f.period_of_report:
+                        try:
+                            f_year = int(str(f.period_of_report).split("-")[0])
+                        except Exception:
+                            pass
+                    if f_year == year:
+                        latest_filing = f
+                        found = True
+                        break
+            except Exception:
+                pass
+        
     obj = latest_filing.obj()
     
     text = ""
@@ -167,7 +255,8 @@ def get_latest_8k_summary(
     max_events: int,
     user_email: str,
     organization: Optional[str] = None,
-    analyst_guidance: Optional[str] = None
+    analyst_guidance: Optional[str] = None,
+    year: Optional[int] = None
 ) -> dict:
     if not validate_email(user_email):
         raise ValueError("A valid email is required for SEC EDGAR access.")
@@ -191,6 +280,22 @@ def get_latest_8k_summary(
             "source": "SEC EDGAR"
         }
         
+    if year:
+        filings = [
+            f for f in filings
+            if f.filing_date and str(f.filing_date).startswith(str(year))
+        ]
+        if not filings:
+            return {
+                "ticker": ticker.upper(),
+                "form_type": "8-K",
+                "filing_date": "N/A",
+                "items": [],
+                "summary": f"No 8-K filings found in year {year}.",
+                "accession_number": "N/A",
+                "source": "SEC EDGAR"
+            }
+            
     latest_filing = filings[0]
     
     # Search for Item 5.02 (governance/officer transition) if requested

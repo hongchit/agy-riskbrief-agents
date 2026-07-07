@@ -49,3 +49,23 @@ def test_retrieval_plan_off_topic_schema():
     )
     assert not plan.is_on_topic
     assert plan.off_topic_reason == "Weather queries are not supported."
+
+def test_matches_quarter_logic():
+    """Verify matches_quarter helper identifies correct quarters for calendar/fiscal offsets."""
+    from mcp_servers.riskbrief_edgar_mcp.edgar_client import matches_quarter
+    class MockFiling:
+        def __init__(self, period):
+            self.period_of_report = period
+            self.filing_date = period
+
+    # Test Q1: March 31 ends -> calendar Q1
+    f1 = MockFiling("2024-03-31")
+    assert matches_quarter(f1, 1, 2024)
+    # Test fiscal offset (Apple: March 31 ends -> fiscal Q2)
+    assert matches_quarter(f1, 2, 2024)
+
+    # Test year-1 offset (Apple fiscal Q1 ends in late December 2024 for fiscal 2025)
+    f2 = MockFiling("2024-12-28")
+    assert matches_quarter(f2, 1, 2025)
+
+
