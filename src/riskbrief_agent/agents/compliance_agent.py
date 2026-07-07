@@ -13,6 +13,7 @@ You MUST enforce the following guidelines:
 6. Ensure the sections reviewed are listed.
 7. The caveat must match exactly:
 "This report is based on public SEC filing disclosures and is intended for research and risk-review support only. It does not provide investment, trading, legal, accounting, or tax advice, and it should be reviewed together with market data, financial analysis, and professional judgment."
+8. Ensure the evidence field for each risk row explicitly contains the corresponding filing report source (e.g., 10-K, 10-Q, 8-K) and the report item/section number, followed by the supporting quote or details (e.g., '[10-K Item 1A] "Direct quote..."').
 
 If any guidelines are violated, modify or rewrite the risk summaries, executive summaries, or follow-up recommendations to remove non-compliant language. Keep the ratings, categories, and scores intact unless they contain non-compliant wording.
 """
