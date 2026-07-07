@@ -85,6 +85,7 @@ export default function Home() {
   const [include10q, setInclude10q] = useState(false);
   const [include8k, setInclude8k] = useState(false);
   const [comparePrevious, setComparePrevious] = useState(false);
+  const [analystGuidance, setAnalystGuidance] = useState("");
 
   // Task Status Tracking
   const [taskId, setTaskId] = useState<string | null>(null);
@@ -163,6 +164,7 @@ export default function Home() {
         include_latest_10q: include10q,
         include_latest_8k: include8k,
         compare_previous_10k: comparePrevious,
+        analyst_guidance: analystGuidance || undefined,
       });
 
       setTaskId(response.task_id);
@@ -174,6 +176,7 @@ export default function Home() {
 
   // Helper to click pre-fill prompts
   const applyExample = (action: string) => {
+    setAnalystGuidance("");
     if (action === "regulatory") {
       setTicker("TSLA");
       setCategories(["Regulatory / legal risk"]);
@@ -259,6 +262,8 @@ export default function Home() {
             setInclude8k={setInclude8k}
             comparePrevious={comparePrevious}
             setComparePrevious={setComparePrevious}
+            analystGuidance={analystGuidance}
+            setAnalystGuidance={setAnalystGuidance}
             onSubmit={handleSubmit}
             loading={loading}
             disabled={!email || !!emailError}

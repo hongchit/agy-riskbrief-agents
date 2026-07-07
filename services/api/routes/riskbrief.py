@@ -49,7 +49,8 @@ def start_risk_brief(request_schema: RiskBriefRequestSchema, background_tasks: B
         include_item_7a=request_schema.include_item_7a,
         include_latest_10q=request_schema.include_latest_10q,
         include_latest_8k=request_schema.include_latest_8k,
-        compare_previous_10k=request_schema.compare_previous_10k
+        compare_previous_10k=request_schema.compare_previous_10k,
+        analyst_guidance=request_schema.analyst_guidance
     )
 
     # Register initial progress

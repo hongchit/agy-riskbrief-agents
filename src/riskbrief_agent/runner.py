@@ -104,7 +104,8 @@ async def run_riskbrief_workflow(request: RiskBriefRequest, task_id: str = None)
         redirect_msg = validate_and_check_redirects(
             email=request.email,
             ticker=request.ticker,
-            organization=request.organization
+            organization=request.organization,
+            analyst_guidance=request.analyst_guidance
         )
     except Exception as e:
         err_msg = str(e)
@@ -220,8 +221,11 @@ async def run_riskbrief_workflow(request: RiskBriefRequest, task_id: str = None)
     set_workflow_progress(task_id, "Extracting risks", 60)
     extractor = create_risk_extraction_agent()
     evidence_bundle_json = evidence.model_dump_json()
+    extractor_prompt = evidence_bundle_json
+    if request.analyst_guidance:
+        extractor_prompt = f"Analyst Custom Guidance (strictly follow if relevant): {request.analyst_guidance}\n\nSEC filing disclosures:\n{evidence_bundle_json}"
 
-    extracted_output = await run_agent_step(extractor, evidence_bundle_json, state_accumulator)
+    extracted_output = await run_agent_step(extractor, extractor_prompt, state_accumulator)
     if not extracted_output:
         raise ValueError("Failed to extract candidate risks from the filing disclosures.")
 
@@ -245,14 +249,26 @@ Candidate Risks:
     compliance_agent = create_compliance_agent()
     scored_risks_json = json.dumps(scored_output if isinstance(scored_output, dict) else scored_output.model_dump())
     
+    initial_summary = ""
+    if isinstance(extracted_output, dict):
+        initial_summary = extracted_output.get("executive_summary", "")
+    elif hasattr(extracted_output, "executive_summary"):
+        initial_summary = getattr(extracted_output, "executive_summary", "")
+
     compliance_prompt = f"""Scored Risks to verify and filter:
 {scored_risks_json}
 
+Initial Executive Summary (contains filing and custom analyst guidance context):
+{initial_summary}
+
 Please populate the final RiskRegister schema and verify all compliance guidelines are satisfied. Include:
-1. An executive summary (3-5 sentences).
+1. An executive summary (3-5 sentences). It must refine the Initial Executive Summary to include any key highlights or answer specific custom guidance.
 2. The sections reviewed: {sections_reviewed}.
 3. Preprocessing applied: {preprocessing_applied}, details: {prep_msg}.
 """
+    if request.analyst_guidance:
+        compliance_prompt = f"Analyst Custom Guidance (Ensure the executive summary addresses this request directly based on the reviewed disclosures): {request.analyst_guidance}\n\n{compliance_prompt}"
+
     final_register = await run_agent_step(compliance_agent, compliance_prompt, state_accumulator)
     if not final_register:
         raise ValueError("Compliance safety pass failed to generate final register.")

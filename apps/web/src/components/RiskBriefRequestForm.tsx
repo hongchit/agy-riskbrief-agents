@@ -15,6 +15,8 @@ interface RequestFormProps {
   setInclude8k: (val: boolean) => void;
   comparePrevious: boolean;
   setComparePrevious: (val: boolean) => void;
+  analystGuidance: string;
+  setAnalystGuidance: (val: string) => void;
   onSubmit: (e: React.FormEvent) => void;
   loading: boolean;
   disabled: boolean;
@@ -51,6 +53,8 @@ export const RiskBriefRequestForm: React.FC<RequestFormProps> = ({
   setInclude8k,
   comparePrevious,
   setComparePrevious,
+  analystGuidance,
+  setAnalystGuidance,
   onSubmit,
   loading,
   disabled,
@@ -88,6 +92,23 @@ export const RiskBriefRequestForm: React.FC<RequestFormProps> = ({
           value={ticker}
           onChange={(e) => setTicker(e.target.value)}
           required
+        />
+      </div>
+
+      <div className="form-group">
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <label className="form-label">Analyst Custom Guidance (Optional)</label>
+          <span style={{ fontSize: "0.75rem", color: analystGuidance.length >= 100 ? "var(--danger)" : "var(--text-muted)" }}>
+            {analystGuidance.length}/100
+          </span>
+        </div>
+        <input
+          type="text"
+          className="form-input"
+          placeholder="e.g. Focus on AI competition or supply shortfalls"
+          value={analystGuidance}
+          onChange={(e) => setAnalystGuidance(e.target.value.slice(0, 100))}
+          maxLength={100}
         />
       </div>
 

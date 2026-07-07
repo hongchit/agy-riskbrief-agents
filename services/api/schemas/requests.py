@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, List
 
 class RiskBriefRequestSchema(BaseModel):
@@ -12,3 +12,4 @@ class RiskBriefRequestSchema(BaseModel):
     include_latest_10q: bool = False
     include_latest_8k: bool = False
     compare_previous_10k: bool = False
+    analyst_guidance: Optional[str] = Field(None, max_length=100, description="Optional custom guidance from the analyst (max 100 chars).")

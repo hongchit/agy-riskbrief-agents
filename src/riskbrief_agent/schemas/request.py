@@ -12,3 +12,4 @@ class RiskBriefRequest(BaseModel):
     include_latest_10q: bool = Field(False, description="Whether to include the latest 10-Q Item 1A (Recent Risks).")
     include_latest_8k: bool = Field(False, description="Whether to include latest 8-K event summary.")
     compare_previous_10k: bool = Field(False, description="Whether to compare the latest 10-K with the previous consecutive 10-K.")
+    analyst_guidance: Optional[str] = Field(None, description="Optional custom guidance from the analyst (max 100 chars).")

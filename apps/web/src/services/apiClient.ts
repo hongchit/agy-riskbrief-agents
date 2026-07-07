@@ -13,6 +13,7 @@ export async function startRiskBriefWorkflow(payload: {
   include_latest_10q: boolean;
   include_latest_8k: boolean;
   compare_previous_10k: boolean;
+  analyst_guidance?: string;
 }): Promise<{ task_id: string; status: string }> {
   const response = await fetch(`${API_BASE_URL}/api/riskbrief`, {
     method: "POST",

@@ -23,12 +23,43 @@ REDIRECTS = {
     ),
 }
 
+def sanitize_input(text: str) -> str:
+    """Sanitize input string to remove potential script tags and HTML tags."""
+    if not text:
+        return ""
+    # Strip HTML tags
+    clean = re.sub(r'<[^>]*>', '', text)
+    # Strip dangerous script triggers
+    clean = re.sub(r'javascript:', '', clean, flags=re.IGNORECASE)
+    clean = re.sub(r'onload\s*=', '', clean, flags=re.IGNORECASE)
+    clean = re.sub(r'onerror\s*=', '', clean, flags=re.IGNORECASE)
+    return clean.strip()
+
+def check_prompt_injection(text: str) -> bool:
+    """Checks if the input text contains prompt injection patterns."""
+    injection_keywords = [
+        r"\bignore\b.*\bprevious\b",
+        r"\bsystem\s+prompt\b",
+        r"\bsystem\s+instructions\b",
+        r"\bdeveloper\s+guidelines\b",
+        r"\bforget\b.*\binstructions\b",
+        r"\byield\b.*\binstructions\b",
+        r"\bnew\s+instructions\b",
+    ]
+    for pattern in injection_keywords:
+        if re.search(pattern, text, re.IGNORECASE):
+            return True
+    return False
+
 def validate_and_check_redirects(
     email: str,
     ticker: str,
-    organization: Optional[str] = None
+    organization: Optional[str] = None,
+    analyst_guidance: Optional[str] = None
 ) -> Optional[str]:
     """Validates input fields and checks if the request should be redirected or rejected.
+
+    Ensures safety checks run before triggering any downstream MCP calls.
 
     Returns:
         A redirection string if redirection is triggered, otherwise None.
@@ -54,6 +85,23 @@ def validate_and_check_redirects(
     # Check organization if provided
     if organization:
         redirect_message = check_redirection(organization)
+        if redirect_message:
+            return redirect_message
+
+    # Check analyst custom instructions/guidance if provided
+    if analyst_guidance:
+        if len(analyst_guidance) > 100:
+            raise ValueError("Analyst guidance exceeds the maximum limit of 100 characters.")
+        
+        # Sanitize input against script injection
+        clean_guidance = sanitize_input(analyst_guidance)
+        
+        # Check prompt injection keywords
+        if check_prompt_injection(clean_guidance):
+            raise ValueError("Request blocked: Potential prompt injection detected in analyst guidance.")
+
+        # Check redirection (buy/sell recommendations, stock predictions, etc.)
+        redirect_message = check_redirection(clean_guidance)
         if redirect_message:
             return redirect_message
 
